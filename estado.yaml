@@ -2,6 +2,6 @@ proyecto:
   web: pendiente
   datos: pendiente
   modelo: completado_local
-  api: pendiente
-  mcp: pendiente
+  api: completado_local
+  mcp: completado_local
   agente: pendiente
