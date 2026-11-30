@@ -7,12 +7,18 @@ Este es tu repo de gestión: el cuaderno de tu proyecto. Aquí va lo que decides
 | Archivo | Qué va | Cuándo |
 |---|---|---|
 | `idea.md` | Tu idea en una frase y qué predices | Sesión 1, y cada vez que cambie |
+| [`brief.md`](./brief.md) | Problema, objetivo, alcance y criterio de éxito | Sesión 2, y cuando cambie el proyecto |
 | `datos.md` | Fuente, licencia, columnas y qué columna predices | Sesiones 1 y 2 |
+| [`arquitectura.md`](./arquitectura.md) | Las piezas, cómo se conectan y dónde viven | Sesión 2, y cuando cambie la arquitectura |
 | `decisiones.md` | Cada decisión importante, con fecha y por qué | Cuando decidas algo |
+| [`estado.yaml`](./estado.yaml) | Estado comprobado de cada pieza y el siguiente paso | Al cerrar cada sesión |
+| [`todo.md`](./todo.md) | Tareas pendientes en orden | Al empezar y cerrar cada sesión |
 | `bitacora/` | Una nota por sesión: qué pediste a la IA, qué falló y cómo lo arreglaste | Al final de cada sesión, 5 minutos |
 | `prompts/` | Los prompts que te funcionaron | Cuando uno te funcione |
 | `urls.md` | Tus URLs (web, API, MCP, agente) y tus repos de app | Cada vez que publiques algo |
 | `apps/` | Tus repos de app, enlazados como submódulos | Desde la sesión 4 |
+| [`configuracion-pendiente.md`](./configuracion-pendiente.md) | Pasos de panel y secretos que haces tú; no contiene credenciales | Al configurar servicios |
+| [`revision/`](./revision/) | Revisiones del proyecto frente a los hitos del curso | Cuando quieras comprobar avances |
 
 ## Cómo usarlo con tu agente
 

@@ -1,3 +1,3 @@
 # Apps
 
-Desde la sesión 4 enlazarás aquí tus repos de app como submódulos, para que tu agente vea el proyecto entero desde un sitio. Hasta entonces, nada.
+La app web del proyecto está enlazada aquí como submódulo en `App-Meta-Ads/`. El código vive en su propio repositorio de GitHub; este cuaderno solo mantiene el enlace.
