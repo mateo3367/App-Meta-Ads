@@ -18,7 +18,7 @@ Con 90 días de datos simulados de 4 campañas de Meta Ads de una inmobiliaria q
 - `datos/`: el CSV de campañas.
 - `modelo/`: modelo de predicción; pendiente.
 - `scripts/`: scripts de apoyo; `resumen_datos.py` calcula las cifras de la web.
-- `sql/`: esquema y políticas de las tablas de Supabase; pendiente.
+- `sql/`: SQL para ejecutar en Supabase (SQL Editor), numerado en orden: `00_corregir_tabla.sql`, `01_seguridad.sql`... Cada archivo se ejecuta una vez y se apunta en `estado.yaml` del cuaderno.
 - `supabase/`: configuración y Edge Functions de Supabase; pendiente.
 - `.env.example`: nombres de las variables de entorno. Los valores van en `.env`, que no se sube.
 - La API, el MCP y el agente están pendientes de integrar aquí.
