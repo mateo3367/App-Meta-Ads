@@ -1,0 +1,21 @@
+{
+  "examen": {
+    "desde": "2026-11-08",
+    "hasta": "2026-11-25",
+    "filas": 72
+  },
+  "filas_aprender": 260,
+  "cpa": {
+    "mae_modelo": 1.159,
+    "mae_ingenua_media": 5.606,
+    "mae_ingenua_7d": 1.176,
+    "media_real_examen": 11.019
+  },
+  "roas": {
+    "mae_modelo": 1.189,
+    "mae_ingenua_media": 7.391,
+    "mae_ingenua_7d": 1.283,
+    "media_real_examen": 10.863
+  },
+  "modelo": "RandomForestRegressor (300 árboles, min_samples_leaf=3) en Pipeline; predice el cambio respecto a la media de 7 días"
+}

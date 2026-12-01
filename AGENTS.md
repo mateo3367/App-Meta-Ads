@@ -16,12 +16,12 @@ Con 90 días de datos simulados de 4 campañas de Meta Ads de una inmobiliaria q
 
 - `web/`: página en HTML estático; URL actual: `https://app-meta-ads-sigma.vercel.app/`.
 - `datos/`: el CSV de campañas.
-- `modelo/`: modelo de predicción; pendiente.
+- `modelo/`: modelo y API (FastAPI). `pistas.py` prepara las columnas, `entrenar.py` entrena (`.venv/bin/python entrenar.py`), `main.py` es la API (`/health`, `/info`, `/predict`). Entorno: `modelo/.venv` con Python 3.13.5; versiones en `requirements.txt`.
 - `scripts/`: scripts de apoyo; `resumen_datos.py` calcula las cifras de la web.
 - `sql/`: SQL para ejecutar en Supabase (SQL Editor), numerado en orden: `00_corregir_tabla.sql`, `01_seguridad.sql`... Cada archivo se ejecuta una vez y se apunta en `estado.yaml` del cuaderno.
 - `supabase/`: configuración y Edge Functions de Supabase; pendiente.
 - `.env.example`: nombres de las variables de entorno. Los valores van en `.env`, que no se sube.
-- La API, el MCP y el agente están pendientes de integrar aquí.
+- El MCP y el agente están pendientes de integrar aquí.
 - Las decisiones, la bitácora y las URLs viven en el cuaderno, no en este repositorio.
 
 ## Reglas
