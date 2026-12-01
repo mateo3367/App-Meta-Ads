@@ -502,6 +502,21 @@
       overflow-wrap: anywhere;
     }
 
+    .prediccion {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .recomendacion {
+      margin: 16px 0 0;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: #eaf0e4;
+      color: #344b3b;
+    }
+
     .note small {
       color: var(--muted);
     }
@@ -581,7 +596,7 @@
     <header class="hero">
       <p class="eyebrow">Dashboard · campañas de una inmobiliaria</p>
       <h1>Con 90 días de datos de 4 campañas quiero predecir el CPA y el ROAS estimado del día siguiente para el gestor de campañas.</h1>
-      <p class="hero-note">Datos simulados del 28/08/2026 al 25/11/2026, leídos en directo de la base de datos del proyecto. La predicción llegará con el modelo (sesión 3).</p>
+      <p class="hero-note">Datos simulados del 28/08/2026 al 25/11/2026, leídos en directo de la base de datos del proyecto, y predicción del día siguiente con un modelo de machine learning.</p>
     </header>
 
     <section aria-labelledby="dashboard-title">
@@ -626,6 +641,40 @@
         <p>La barra representa leads generados</p>
       </div>
       <div class="campaign-list" id="lista-campanas"></div>
+    </section>
+
+    <section aria-labelledby="pred-title">
+      <div class="section-heading">
+        <h2 id="pred-title">Predicción para mañana</h2>
+        <p>Modelo publicado en Render</p>
+      </div>
+      <div class="panel">
+        <form class="filters" id="form-pred" style="margin: 0; align-items: end;">
+          <label>Campaña
+            <select id="pred-campana" required></select>
+          </label>
+          <label>Evento previsto para mañana
+            <select id="pred-evento" required></select>
+          </label>
+          <button type="submit" id="btn-pred">Predecir</button>
+        </form>
+        <p class="status" id="estado-pred" role="status">El modelo usa los últimos 7 días de la campaña que hay en la base de datos.</p>
+        <div id="resultado-pred" hidden>
+          <div class="prediccion">
+            <article class="metric">
+              <p class="metric-label">CPA previsto</p>
+              <p class="metric-value" id="pred-cpa"></p>
+              <p class="metric-detail" id="pred-cpa-det"></p>
+            </article>
+            <article class="metric">
+              <p class="metric-label">ROAS estimado previsto</p>
+              <p class="metric-value" id="pred-roas"></p>
+              <p class="metric-detail" id="pred-roas-det"></p>
+            </article>
+          </div>
+          <p class="recomendacion" id="pred-reco"></p>
+        </div>
+      </div>
     </section>
 
     <section aria-labelledby="tabla-title">
@@ -751,6 +800,8 @@
     const fechaCorta = (iso) => iso.split("-").reverse().join("/");
     const ratio = (a, b) => (b ? a / b : null);
     const fmt = (v, f) => (v === null ? "—" : f.format(v));
+    // URL pública de la API del modelo (no es secreta).
+    const API_MODELO = "https://app-meta-ads-modelo.onrender.com";
 
     let filas = [];
     const nombres = {}; // campana_id -> campana_nombre
@@ -791,6 +842,7 @@
       prepararFiltros();
       pintarTabla();
       prepararSelectoresNotas();
+      prepararPrediccion();
     }
 
     function sumar(rs, col) {
@@ -952,6 +1004,63 @@
       cargarNotas();
     }
 
+    // ---------- Predicción (API en Render) ----------
+    function prepararPrediccion() {
+      for (const id of Object.keys(nombres).sort()) addOption($("pred-campana"), id, `${id} · ${nombres[id].replaceAll("_", " ")}`);
+      for (const ev of ["Ninguno", "Fin de semana", "Jornada Puertas Abiertas", "Fatiga creativa"]) addOption($("pred-evento"), ev, ev);
+    }
+
+    function recomendacion(r) {
+      const cambio = r.cpa_eur_por_lead - r.cpa_media_7d;
+      if (cambio > r.error_medio_cpa) {
+        return `El CPA previsto sube ${eur.format(cambio)}/lead sobre la media de la semana. Revisa la creatividad y la segmentación antes de subir presupuesto.`;
+      }
+      if (cambio < -r.error_medio_cpa) {
+        return `El CPA previsto baja ${eur.format(-cambio)}/lead sobre la media de la semana. Buen momento para mantener o subir presupuesto.`;
+      }
+      return "El CPA previsto está dentro del margen de error respecto a la media de la semana: sin cambios claros.";
+    }
+
+    async function predecir(ev) {
+      ev.preventDefault();
+      const campana = $("pred-campana").value;
+      const historial = filas
+        .filter((r) => r.campana_id === campana)
+        .sort((a, b) => a.fecha.localeCompare(b.fecha))
+        .slice(-7)
+        .map((r) => ({
+          fecha: r.fecha, evento_externo: r.evento_externo,
+          importe_gastado_eur: r.importe_gastado_eur, impresiones: r.impresiones,
+          clics_enlace: r.clics_enlace, conversiones_leads: r.conversiones_leads,
+          valor_conversion_eur: r.valor_conversion_eur,
+        }));
+      $("btn-pred").disabled = true;
+      $("resultado-pred").hidden = true;
+      estado("estado-pred", "Despertando el modelo, puede tardar un minuto…");
+      try {
+        const resp = await fetch(`${API_MODELO}/predict`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ campana_id: campana, evento_manana: $("pred-evento").value, historial }),
+          signal: AbortSignal.timeout(90000),
+        });
+        if (!resp.ok) throw new Error(`la API respondió ${resp.status}`);
+        const r = await resp.json();
+        $("pred-cpa").textContent = `${eur.format(r.cpa_eur_por_lead)}/lead`;
+        $("pred-cpa-det").textContent = `Media de los últimos 7 días: ${eur.format(r.cpa_media_7d)}. Error medio del modelo: ±${eur.format(r.error_medio_cpa)}.`;
+        $("pred-roas").textContent = dec.format(r.roas_estimado);
+        $("pred-roas-det").textContent = `Media de los últimos 7 días: ${dec.format(r.roas_media_7d)}. Error medio del modelo: ±${dec.format(r.error_medio_roas)}.`;
+        $("pred-reco").textContent = recomendacion(r) + " Orientativo: datos simulados.";
+        $("resultado-pred").hidden = false;
+        estado("estado-pred", `Predicción para el ${fechaCorta(r.fecha_prediccion)}, con el historial hasta el ${fechaCorta(historial.at(-1).fecha)}.`);
+      } catch (e) {
+        estado("estado-pred", "No se pudo obtener la predicción (" + e.message + "). Inténtalo de nuevo en un minuto.", true);
+      } finally {
+        $("btn-pred").disabled = false;
+      }
+    }
+
+    $("form-pred").addEventListener("submit", predecir);
     $("form-login").addEventListener("submit", entrar);
     $("btn-registro").addEventListener("click", registrar);
     $("btn-salir").addEventListener("click", () => supabase.auth.signOut());
