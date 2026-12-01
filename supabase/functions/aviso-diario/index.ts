@@ -91,8 +91,8 @@ function leerPrediccion(respuesta: any): number {
 // =====================================================================================
 const UMBRAL = 1.16; // €/lead: el error medio del modelo de CPA (metricas.json)
 const UMBRAL_SIN_MODELO = 20; // €/lead
-const REGLA = "el CPA previsto para mañana supera su media de 7 días en más de 1,16 €/lead"; // la regla en palabras
-const REGLA_SIN_MODELO = "su CPA medio de 7 días pasa de 20 €/lead"; // la que se usa si no hay API_MODELO
+const REGLA = "el CPA previsto para mañana supera su media de 7 días en más de 1,16 € por lead"; // la regla en palabras
+const REGLA_SIN_MODELO = "su CPA medio de 7 días pasa de 20 € por lead"; // la que se usa si no hay API_MODELO
 
 // ¿Esta fila merece un aviso? prediccion es undefined si no tienes modelo; fuera, si el
 // patrón no es "fuera" o la API falló. Con "caso_del_dia" el caso va siempre: esto solo
@@ -116,14 +116,14 @@ function importancia(fila: Fila, prediccion?: number): number {
 const NOMBRE = "Alerta de CPA"; // la cabecera: "Alerta de CPA, martes, 1/12"
 const QUE_SE_LEE = "campañas"; // cómo llamas a tus filas
 const APP = "https://app-meta-ads-sigma.vercel.app"; // mi web, para el pie
-const PIE = "Datos simulados de 4 campañas de Meta Ads de una inmobiliaria. CPA en €/lead.";
+const PIE = "Datos simulados de 4 campañas de Meta Ads de una inmobiliaria. CPA en euros por lead.";
 const MAX_EN_LISTA = 5;
 
 const euros = (n: number) => new Intl.NumberFormat("es-ES").format(Math.round(n)) + " €";
 const pct = (x: number) => `${Math.abs(Math.round(x * 100))} %`;
 
 const eurosLead = (n: number) =>
-  new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + " €/lead";
+  new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + " € por lead";
 const diaMes = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`; // "2026-11-08" -> "08/11"
 
 // Una línea por caso, con las cifras que calcula el código.
