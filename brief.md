@@ -2,7 +2,7 @@
 
 ## Problema y objetivo
 
-Quiero analizar campañas de paid media y estimar, por campaña, el CPA por lead y un ROAS proxy para el día siguiente. El ROAS se calcula con el valor estimado de conversión; no representa ingresos reales.
+Quiero analizar campañas de Meta Ads y crear recomendaciones para mejorar su alcance. La variable que se predecirá y el criterio de éxito quedan pendientes de definir con los datos que se elijan.
 
 ## Usuario
 
@@ -10,29 +10,27 @@ El usuario y quién más podrá entrar a la app están pendientes de concretar.
 
 ## Alcance actual
 
-- La web permite cargar un CSV local y comparar métricas de campañas en el navegador.
-- Hay modelos locales para estimar CPA por lead y ROAS proxy del día siguiente.
-- Hay una API FastAPI local para consultar esas predicciones.
-- Hay un servidor MCP local que consulta el CSV y permite comparar campañas y simular presupuestos.
+- Hay una web estática en `web/`; sus datos y métricas se deben revisar antes de reutilizarlos.
+- El repositorio de trabajo único de la app es [mateo3367/App-Meta-Ads](https://github.com/mateo3367/App-Meta-Ads).
+- El modelo, la API y el MCP deben integrarse o comprobarse en este repositorio antes de considerarlos parte del proyecto vigente.
 - El agente programado que enviará avisos por Telegram está pendiente.
 
 ## Fuera de alcance o pendiente
 
 - No está comprobado que la web esté publicada en Vercel.
-- Existe un proyecto de Supabase. En Table Editor se verificó la tabla `meta_ads_inmobiliaria` con 360 registros; la app con login sigue pendiente.
+- Existe un proyecto de Supabase; falta revisar la tabla y confirmar si se reutilizará. La app con login sigue pendiente.
 - La API y el MCP no tienen una URL pública documentada.
 - No se ha elegido el aviso programado ni están definidos sus límites.
 - El perfil de usuario y el criterio de éxito del producto están por decidir.
 
 ## Criterio de éxito
 
-En la evaluación local registrada en `decisiones.md`, los dos modelos mejoran el MAE frente a la referencia de la media. Es una evaluación preliminar con división aleatoria, no valida todavía el rendimiento futuro. El criterio de éxito del producto queda por definir.
+Pendiente de definir junto con la fuente de datos y la variable que se quiere predecir.
 
 ## Restricciones
 
-- El valor de conversión es un proxy, no ingresos reales.
-- El CSV utilizado por los modelos permanece fuera del repositorio de la app.
-- El dataset elegido es `meta_ads_inmobiliaria_4_campanas_90_dias-v2.csv`. El usuario confirma que son datos inventados y que tiene permiso para subirlos a Supabase y usarlos con servicios externos; no indicó una licencia formal.
+- Los datos y las métricas del prototipo anterior se retiraron del cuaderno.
+- La fuente y la licencia del próximo conjunto de datos están pendientes de confirmar.
 - No guardar claves, contraseñas ni tokens en el cuaderno ni en el repositorio de la app.
 - No enviar avisos a nadie salvo al chat personal de Telegram que se configure.
 

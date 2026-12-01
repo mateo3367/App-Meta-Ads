@@ -4,21 +4,21 @@ Esta guía no contiene valores secretos. No pegues tokens ni contraseñas en est
 
 ## 1. Antes de crear servicios
 
-1. El dataset elegido es `meta_ads_inmobiliaria_4_campanas_90_dias-v2.csv`. Has confirmado que son datos inventados y que tienes permiso para subirlos a Supabase y usarlos con servicios externos. No has indicado una licencia formal.
-2. Elige el patrón y la regla antes de añadir la decisión “Mi agente programado” a `decisiones.md`. La propuesta anterior que comparaba CPA/ROAS entre días no es “lo que cambia fuera”: ese patrón necesita un dato de una fuente externa. “El caso del día” sí encaja con los datos actuales; vuelve a comprobar sus cifras cuando la tabla esté en Supabase.
+1. La fuente de datos, la licencia y la variable objetivo están pendientes de definir.
+2. Elige el patrón y la regla antes de añadir la decisión “Mi agente programado” a `decisiones.md`.
 
 ## 2. Cuenta y proyecto de Supabase
 
-1. El proyecto existe, está Healthy y figura en Frankfurt. En Table Editor se comprobó que la tabla se llama `public.meta_ads_inmobiliaria` y tiene 360 registros.
-2. Sus primeros seis encabezados visibles son `fecha`, `campana_id`, `campana_nombre`, `conjunto_anuncios_id`, `estrategia_puja` y `segmentacion`. Falta revisar el resto y confirmar que las columnas coinciden con el CSV diario.
+1. El proyecto existe; la tabla que ya estaba creada no se modificó en esta limpieza.
+2. Comprueba el contenido, el esquema completo, la clave primaria y RLS antes de decidir si se reutilizará.
 3. Revisa la clave primaria y RLS antes de permitir lecturas desde la web o el agente. No renombres ni cambies políticas hasta comprobar si otras piezas ya usan la tabla.
 4. Si conectas el MCP de Supabase, autentícalo limitado a este proyecto y en `read_only=true`. No compartas claves ni cadenas de conexión.
 5. La URL pública del proyecto quedó anotada en `urls.md`. No uses la clave secreta ni `service_role` en la web o el MCP de consulta.
 
 ## 3. Publicaciones de la web y de la API
 
-1. En Vercel, importa el repo `mateo3367/App-Meta-Ads`, configura `web` como Root Directory y publica. Comprueba la página y apunta la URL en `urls.md`.
-2. En Render, crea un servicio desde el repo de la app, rama `main`. La API está en `api/main.py`, sus dependencias en `api/requirements.txt` y el modelo en `modelo/modelo.joblib`; no uses automáticamente las instrucciones de Render de la guía si el layout no coincide.
+1. La página `https://app-meta-ads-sigma.vercel.app/` responde. En Vercel, confirma que el proyecto está conectado a `mateo3367/App-Meta-Ads`; no importes otro repositorio ni crees un segundo despliegue. Mantén la URL en `urls.md`.
+2. La API y el modelo todavía deben integrarse o comprobarse en este repositorio. Cuando estén listos, crea el servicio de Render desde `main` y verifica la ruta real de archivos y dependencias antes de configurar el despliegue.
 3. Comprueba `/health` y `/docs` en la URL publicada. Configura CORS con el origen exacto de Vercel, no con `*`, y registra la URL en `urls.md`.
 4. La API espera `{"status":"ok"}` en `/health` según el código actual. El ejemplo del curso espera `{"ok":true}`; hay que resolver esa diferencia antes de declarar el hito completo.
 

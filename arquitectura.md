@@ -2,25 +2,21 @@
 
 ## Flujo previsto
 
-El navegador usa la web estática de campañas. En el estado actual, el CSV se carga desde el equipo y se procesa en el navegador; la API local recibe solo las filas necesarias para predecir. Supabase, el despliegue de la API, el MCP protegido y el agente programado aún no están conectados como un flujo publicado.
+El navegador usa la web estática de campañas. La integración de datos, el modelo, la API, el MCP protegido y el agente programado se deben comprobar en este repositorio antes de darlos por parte del flujo vigente.
 
 | Pieza | Tecnología y ubicación | Estado comprobable |
 |---|---|---|
-| Web | HTML, CSS y JavaScript en `apps/App-Meta-Ads/web/`; repo `mateo3367/App-Meta-Ads` | Existe localmente. La URL de Vercel no está anotada ni comprobada. |
-| Datos | CSV diario fuera del repositorio; proyecto Supabase documentado en `urls.md` | El modelo y el MCP leen un CSV local. En Table Editor se verificó `public.meta_ads_inmobiliaria`, con 360 registros y seis encabezados visibles: `fecha`, `campana_id`, `campana_nombre`, `conjunto_anuncios_id`, `estrategia_puja` y `segmentacion`. Falta comprobar las demás columnas, la correspondencia completa con el CSV y RLS. |
+| Web | HTML, CSS y JavaScript en `web/` de [mateo3367/App-Meta-Ads](https://github.com/mateo3367/App-Meta-Ads) | La URL `https://app-meta-ads-sigma.vercel.app/` responde. Falta confirmar en Vercel que el proyecto está conectado a este repositorio. |
+| Datos | Fuente pendiente; proyecto Supabase documentado en `urls.md` | La tabla existente no se modificó en esta limpieza. Antes de reutilizarla, faltan comprobar su contenido, esquema completo y RLS. |
 | App con login | No se encontró integración de Supabase en la web | Pendiente. |
-| Modelo | scikit-learn en `apps/App-Meta-Ads/modelo/` | Dos modelos locales para CPA por lead y ROAS proxy del día siguiente. La evaluación es preliminar. |
-| API del modelo | FastAPI en `apps/App-Meta-Ads/api/` | Implementada para ejecución local. `/health` devuelve `{"status":"ok"}` y `/predict` genera las dos estimaciones. URL de Render no confirmada. |
-| MCP | Python en `apps/App-Meta-Ads/mcp/`, lee el CSV local | MCP local con `FastMCP` y `mcp==1.30.0`. No es el servicio protegido de la sesión 4, que requiere `MCPServer`, `mcp==2.3.0` y una ruta MCP protegida. |
+| Modelo | Pendiente de integrar o comprobar en este repositorio | No se ha confirmado un modelo en el repositorio de trabajo vigente. |
+| API del modelo | Pendiente de integrar o comprobar en este repositorio | No se ha confirmado una API aquí ni una URL de Render. |
+| MCP | Pendiente de integrar o comprobar en este repositorio | No se ha confirmado un MCP aquí ni una URL publicada. |
 | Agente programado | Por definir; la guía del curso usa una Supabase Edge Function y `pg_cron`/`pg_net` | No se encontró implementación ni programación activa. El patrón y la regla del aviso no están elegidos. |
 
-## Modelo
+## Modelo y datos
 
-La decisión registrada el 26/11/2026 estima por campaña el CPA del día siguiente (`gasto / leads`) y el ROAS proxy del día siguiente (`valor_conversion_eur / gasto`). La evaluación local usa una división aleatoria 80/20 y `random_state=42`; los MAE registrados son mejores que la referencia de la media, pero no son una validación temporal.
-
-## Datos para el prototipo
-
-El código del modelo y del MCP apunta a `meta_ads_inmobiliaria_4_campanas_90_dias-v2.csv`, fuera del repositorio; este es el dataset elegido para el proyecto. Sus columnas y el desfase entre este CSV y el XLSX descrito inicialmente están documentados en `datos.md`. El usuario confirma que son datos inventados y autoriza su uso externo; no indicó una licencia formal. La tabla `public.meta_ads_inmobiliaria` tiene 360 registros; falta verificar todas las columnas y que su contenido coincide con el CSV local.
+La selección de datos, la variable objetivo, el modelo y su evaluación quedan pendientes. No se conservan aquí las métricas del prototipo anterior.
 
 ## Seguridad y permisos previstos
 

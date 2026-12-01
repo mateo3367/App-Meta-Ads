@@ -1,19 +1,24 @@
-# Cuaderno del proyecto
+# App Meta Ads
 
-Este repo es el cuaderno de mi proyecto del Módulo 10 (Máster en Business Analytics e IA, Inesdi). Solo hay Markdown, nada de código: el código de mis apps está en los repos que enlaza `urls.md`.
+## Idea
 
-## Qué leer primero
+Quiero proyectar campañas de Meta Ads para que los clientes vean cómo están funcionando y reciban recomendaciones para mejorar su alcance.
 
-- `idea.md`: mi idea y qué predigo.
-- `datos.md`: mis datos.
-- `decisiones.md`: lo que ya está decidido. No lo cambies sin preguntarme.
-- La última nota de `bitacora/`: dónde lo dejé.
+## Datos
 
-## Reglas para el agente
+- La fuente, la licencia, las columnas útiles y la variable que se quiere predecir están pendientes de confirmar.
+- No hay un archivo de datos de trabajo en este repositorio ni en el cuaderno.
 
-- Habla en español.
-- Escribe lo que yo te cuente, con mis palabras. No inventes resultados, cifras ni URLs: si falta algo, pregúntame.
-- Una pregunta cada vez.
-- Fechas en formato DD/MM/AAAA.
-- Ninguna clave, contraseña ni token en ningún archivo.
-- Antes de hacer commit, enséñame qué ha cambiado.
+## Estructura
+
+- `web/`: página en HTML estático; URL actual: `https://app-meta-ads-sigma.vercel.app/`.
+- `scripts/`: pendiente de definir si hacen falta scripts de apoyo.
+- `datos/`: no hay archivos de datos; fuente y licencia pendientes de confirmar.
+- `api/`, `mcp/` y `agente/`: pendientes de integrar aquí.
+
+## Reglas
+
+- Habla en español y no inventes datos, resultados, licencias ni URLs.
+- Calcula las cifras con código y enseña el resultado antes de publicarlo.
+- Explica el plan antes de cambiar archivos y haz cambios pequeños.
+- No guardes claves, contraseñas ni tokens en el repositorio.
