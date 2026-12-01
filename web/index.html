@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Proyecto de predicción del rendimiento de campañas de Meta Ads a partir de datos históricos.">
+  <title>Rendimiento de campañas · Meta Ads</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17241f;
+      --muted: #607068;
+      --paper: #f5f6ef;
+      --surface: #fffefa;
+      --green: #245c46;
+      --green-dark: #193d30;
+      --lime: #d7ed9f;
+      --line: #e2e8dc;
+      --orange: #e78b5a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+
+    .page {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 28px 0 52px;
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 26px;
+      color: var(--green-dark);
+      font-size: 0.82rem;
+      font-weight: 750;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .topline-mark {
+      display: inline-grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border-radius: 10px;
+      background: var(--lime);
+      color: var(--green-dark);
+      font-size: 1rem;
+      letter-spacing: 0;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: clamp(30px, 7vw, 78px);
+      border-radius: 30px;
+      background:
+        radial-gradient(circle at 90% 15%, rgb(215 237 159 / 20%) 0 120px, transparent 121px),
+        linear-gradient(135deg, #193d30, #245c46 70%, #327151);
+      color: #fffefa;
+    }
+
+    .hero::after {
+      position: absolute;
+      right: -40px;
+      bottom: -180px;
+      width: 360px;
+      height: 360px;
+      border: 1px solid rgb(255 254 250 / 18%);
+      border-radius: 50%;
+      box-shadow: 0 0 0 34px rgb(255 254 250 / 5%), 0 0 0 70px rgb(255 254 250 / 4%);
+      content: "";
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      margin: 0 0 18px;
+      color: var(--lime);
+      font-size: 0.78rem;
+      font-weight: 750;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      position: relative;
+      z-index: 1;
+      max-width: 820px;
+      margin: 0;
+      font-size: clamp(2.15rem, 5.2vw, 4.5rem);
+      font-weight: 650;
+      letter-spacing: -0.055em;
+      line-height: 1.08;
+      text-wrap: balance;
+    }
+
+    .hero-note {
+      position: relative;
+      z-index: 1;
+      max-width: 610px;
+      margin: 24px 0 0;
+      color: rgb(255 254 250 / 78%);
+      font-size: clamp(1rem, 2vw, 1.12rem);
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      margin: 58px 0 20px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      font-size: clamp(1.55rem, 3vw, 2rem);
+      letter-spacing: -0.04em;
+    }
+
+    .section-heading p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .metric {
+      min-height: 180px;
+      padding: 25px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--surface);
+    }
+
+    .metric-label {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.89rem;
+      font-weight: 650;
+    }
+
+    .metric-value {
+      margin: 19px 0 5px;
+      color: var(--green-dark);
+      font-size: clamp(1.8rem, 3vw, 2.65rem);
+      font-weight: 720;
+      letter-spacing: -0.065em;
+      line-height: 1;
+    }
+
+    .metric-detail {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .campaign-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .campaign {
+      padding: 20px 24px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--surface);
+    }
+
+    .campaign-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .campaign-top h3 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 680;
+    }
+
+    .campaign-leads {
+      flex: 0 0 auto;
+      color: var(--green-dark);
+      font-size: 1.15rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .campaign-leads small {
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 550;
+    }
+
+    .bar-track {
+      height: 9px;
+      margin: 14px 0 16px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: #e9eee4;
+    }
+
+    .bar {
+      display: block;
+      width: var(--bar-width);
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--green), #78a76a);
+    }
+
+    .campaign-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 0;
+    }
+
+    .campaign-stats dt {
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    .campaign-stats dd {
+      margin: 2px 0 0;
+      font-size: 0.9rem;
+      font-weight: 680;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .conclusion {
+      padding: clamp(24px, 4vw, 38px);
+      border: 1px solid #dce8c8;
+      border-radius: 24px;
+      background: #edf3e4;
+      color: #344b3b;
+    }
+
+    .conclusion p {
+      max-width: 820px;
+      margin: 0;
+    }
+
+    .conclusion p + p {
+      margin-top: 14px;
+    }
+
+    .conclusion-kicker {
+      margin-bottom: 10px !important;
+      color: var(--green);
+      font-size: 0.78rem;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .source {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 28px;
+      padding: clamp(24px, 4vw, 38px);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: var(--surface);
+    }
+
+    .source h2 {
+      margin: 0 0 10px;
+      font-size: 1.5rem;
+      letter-spacing: -0.035em;
+    }
+
+    .source-intro {
+      max-width: 390px;
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .source-details {
+      display: grid;
+      gap: 16px;
+      margin: 0;
+    }
+
+    .source-details div {
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .source-details div:last-child {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .source-details dt {
+      margin-bottom: 3px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .source-details dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+      font-size: 0.95rem;
+    }
+
+    .method-note {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin-top: 18px;
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: #eaf0e4;
+      color: #43564c;
+      font-size: 0.86rem;
+    }
+
+    .method-mark {
+      flex: 0 0 auto;
+      color: var(--green);
+      font-weight: 800;
+    }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 34px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        width: min(100% - 28px, 560px);
+        padding-top: 18px;
+      }
+
+      .hero {
+        border-radius: 23px;
+      }
+
+      .section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        margin-top: 42px;
+      }
+
+      .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .metric {
+        min-height: 0;
+        padding: 18px;
+      }
+
+      .metric-value {
+        margin-top: 13px;
+        font-size: clamp(1.7rem, 7vw, 2.4rem);
+      }
+
+      .source {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+
+      .campaign {
+        padding: 18px;
+      }
+
+      .campaign-top {
+        align-items: flex-start;
+      }
+
+      .campaign-top h3 {
+        max-width: 72%;
+        font-size: 0.92rem;
+      }
+
+      footer {
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+
+      .metric {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="topline">
+      <span class="topline-mark" aria-hidden="true">↗</span>
+      Proyecto de analítica · Meta Ads
+    </div>
+
+    <header class="hero">
+      <p class="eyebrow">Dashboard · periodo analizado</p>
+      <h1>Con datos históricos de campañas quiero predecir el ROAS estimado y la probabilidad de superar el CPA objetivo en los próximos días.</h1>
+      <p class="hero-note">Resumen de cuatro campañas con datos simulados del 28/08/2026 al 25/11/2026. Es una vista histórica, no una conexión en tiempo real.</p>
+    </header>
+
+    <section aria-labelledby="dashboard-title">
+      <div class="section-heading">
+        <h2 id="dashboard-title">Resumen del rendimiento</h2>
+        <p>360 observaciones · 4 campañas · 90 días</p>
+      </div>
+
+      <div class="metrics">
+        <article class="metric">
+          <p class="metric-label">Gasto total</p>
+          <p class="metric-value">22.824,15 €</p>
+          <p class="metric-detail">Inversión acumulada del periodo.</p>
+        </article>
+        <article class="metric">
+          <p class="metric-label">Leads</p>
+          <p class="metric-value">3.236</p>
+          <p class="metric-detail">Conversiones registradas en el CSV.</p>
+        </article>
+        <article class="metric">
+          <p class="metric-label">CPA ponderado</p>
+          <p class="metric-value">7,05 €</p>
+          <p class="metric-detail">Gasto total dividido entre leads totales.</p>
+        </article>
+        <article class="metric">
+          <p class="metric-label">CTR agregado</p>
+          <p class="metric-value">1,41 %</p>
+          <p class="metric-detail">Clics en enlace divididos entre impresiones.</p>
+        </article>
+      </div>
+
+      <p class="method-note">
+        <span class="method-mark" aria-hidden="true">i</span>
+        <span>Cifras agregadas del CSV sintético; el CPA se calcula como gasto / leads y el CTR como clics en enlace / impresiones. No son resultados observados de campañas reales ni predicciones del modelo.</span>
+      </p>
+    </section>
+
+    <section aria-labelledby="campaigns-title">
+      <div class="section-heading">
+        <h2 id="campaigns-title">Comparativa por campaña</h2>
+        <p>La barra representa leads generados</p>
+      </div>
+      <div class="campaign-list">
+        <article class="campaign">
+          <div class="campaign-top">
+            <h3>Remarketing · Dossier y visitas</h3>
+            <span class="campaign-leads">1.226 <small>leads</small></span>
+          </div>
+          <div class="bar-track" role="img" aria-label="1.226 leads, el mayor volumen entre las campañas">
+            <span class="bar" style="--bar-width: 100%"></span>
+          </div>
+          <dl class="campaign-stats">
+            <div><dt>Gasto</dt><dd>2.947,07 €</dd></div>
+            <div><dt>CPA</dt><dd>2,40 €/lead</dd></div>
+            <div><dt>CTR</dt><dd>2,28 %</dd></div>
+          </dl>
+        </article>
+        <article class="campaign">
+          <div class="campaign-top">
+            <h3>Captación · Compradores obra nueva</h3>
+            <span class="campaign-leads">839 <small>leads</small></span>
+          </div>
+          <div class="bar-track" role="img" aria-label="839 leads">
+            <span class="bar" style="--bar-width: 68.4%"></span>
+          </div>
+          <dl class="campaign-stats">
+            <div><dt>Gasto</dt><dd>6.358,45 €</dd></div>
+            <div><dt>CPA</dt><dd>7,58 €/lead</dd></div>
+            <div><dt>CTR</dt><dd>1,35 %</dd></div>
+          </dl>
+        </article>
+        <article class="campaign">
+          <div class="campaign-top">
+            <h3>Captación · Propietarios valoración</h3>
+            <span class="campaign-leads">601 <small>leads</small></span>
+          </div>
+          <div class="bar-track" role="img" aria-label="601 leads">
+            <span class="bar" style="--bar-width: 49%"></span>
+          </div>
+          <dl class="campaign-stats">
+            <div><dt>Gasto</dt><dd>5.306,44 €</dd></div>
+            <div><dt>CPA</dt><dd>8,83 €/lead</dd></div>
+            <div><dt>CTR</dt><dd>1,15 %</dd></div>
+          </dl>
+        </article>
+        <article class="campaign">
+          <div class="campaign-top">
+            <h3>Promoción · Viviendas lujo costa</h3>
+            <span class="campaign-leads">570 <small>leads</small></span>
+          </div>
+          <div class="bar-track" role="img" aria-label="570 leads">
+            <span class="bar" style="--bar-width: 46.5%"></span>
+          </div>
+          <dl class="campaign-stats">
+            <div><dt>Gasto</dt><dd>8.212,19 €</dd></div>
+            <div><dt>CPA</dt><dd>14,41 €/lead</dd></div>
+            <div><dt>CTR</dt><dd>1,16 %</dd></div>
+          </dl>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="conclusion-title">
+      <div class="section-heading">
+        <h2 id="conclusion-title">Conclusión de los datos</h2>
+      </div>
+      <div class="conclusion">
+        <p class="conclusion-kicker">Lo que destaca en este periodo</p>
+        <p><strong>Remarketing · Dossier y visitas</strong> combina el mayor volumen (1.226 leads) con el menor CPA (2,40 €/lead) y el CTR más alto (2,28 %). En cambio, <strong>Promoción · Viviendas lujo costa</strong> registra el mayor gasto (8.212,19 €) y el CPA más alto (14,41 €/lead), aproximadamente seis veces el del remarketing.</p>
+        <p>En estos datos sintéticos, el remarketing parece ser la campaña más eficiente por coste por lead. Es una comparación descriptiva: no demuestra que la segmentación cause la diferencia ni permite asegurar que se repita con campañas reales.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="source-title">
+      <div class="section-heading">
+        <h2 id="source-title">De dónde salen los datos</h2>
+      </div>
+      <div class="source">
+        <div>
+          <h2>Datos sintéticos del proyecto</h2>
+          <p class="source-intro">El dataset fue creado con datos inventados para este proyecto; no procede de una fuente de datos externa.</p>
+        </div>
+        <dl class="source-details">
+          <div>
+            <dt>Archivo</dt>
+            <dd>meta_ads_inmobiliaria_4_campanas_90_dias-v2.csv</dd>
+          </div>
+          <div>
+            <dt>Enlace público</dt>
+            <dd>No disponible; el archivo se conserva localmente.</dd>
+          </div>
+          <div>
+            <dt>Licencia</dt>
+            <dd>No se ha indicado una licencia formal.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <footer>
+      <span>Rendimiento de campañas de Meta Ads</span>
+      <span>Resumen estático calculado desde el CSV del proyecto</span>
+    </footer>
+  </main>
+</body>
+</html>
