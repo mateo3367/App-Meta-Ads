@@ -2,19 +2,27 @@
 
 ## Idea
 
-Quiero proyectar campañas de Meta Ads para que los clientes vean cómo están funcionando y reciban recomendaciones para mejorar su alcance.
+Con 90 días de datos simulados de 4 campañas de Meta Ads de una inmobiliaria quiero predecir el CPA y el ROAS estimado del día siguiente de cada campaña para que el gestor de campañas vea cómo van sus KPIs y reciba recomendaciones para mejorarlas.
 
 ## Datos
 
-- La fuente, la licencia, las columnas útiles y la variable que se quiere predecir están pendientes de confirmar.
-- No hay un archivo de datos de trabajo en este repositorio ni en el cuaderno.
+- Fuente: datos simulados, autorizados por el docente. Sin datos personales.
+- Licencia: sin licencia formal; uso para el proyecto del curso.
+- Archivo: `datos/meta_ads_inmobiliaria_4_campanas_90_dias-v2.csv`, 360 filas, 19 columnas, del 28/08/2026 al 25/11/2026.
+- Lo que quiero predecir: CPA (`importe_gastado_eur / conversiones_leads`) y ROAS estimado (`valor_conversion_eur / importe_gastado_eur`) del día siguiente, por campaña.
+- `valor_conversion_eur` es una estimación, no ingresos reales.
 
 ## Estructura
 
 - `web/`: página en HTML estático; URL actual: `https://app-meta-ads-sigma.vercel.app/`.
-- `scripts/`: pendiente de definir si hacen falta scripts de apoyo.
-- `datos/`: no hay archivos de datos; fuente y licencia pendientes de confirmar.
-- `api/`, `mcp/` y `agente/`: pendientes de integrar aquí.
+- `datos/`: el CSV de campañas.
+- `modelo/`: modelo de predicción; pendiente.
+- `scripts/`: scripts de apoyo; `resumen_datos.py` calcula las cifras de la web.
+- `sql/`: esquema y políticas de las tablas de Supabase; pendiente.
+- `supabase/`: configuración y Edge Functions de Supabase; pendiente.
+- `.env.example`: nombres de las variables de entorno. Los valores van en `.env`, que no se sube.
+- La API, el MCP y el agente están pendientes de integrar aquí.
+- Las decisiones, la bitácora y las URLs viven en el cuaderno, no en este repositorio.
 
 ## Reglas
 

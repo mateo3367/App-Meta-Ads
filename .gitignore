@@ -1,0 +1,18 @@
+# Secretos
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Sistema y editor
+.DS_Store
+.vercel/
+node_modules/
+
+# Supabase CLI (estado local del enlace)
+supabase/.temp/
+supabase/.branches/
