@@ -10,14 +10,15 @@
 //   Los de agente-mcp: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, MCP_URL, MCP_TOKEN, GEMINI_API_KEY y
 //   GEMINI_MODEL. Y uno nuevo: TELEGRAM_WEBHOOK_SECRET, el secret_token que se pone en setWebhook.
 // Se despliega SIN verificación de JWT: la puerta es la cabecera X-Telegram-Bot-Api-Secret-Token.
-// Solo contesta a TELEGRAM_CHAT_ID (mi chat); a cualquier otro, nada.
+// Conversa con cualquier chat privado (el botón de la web lleva a él) y contesta a quien pregunta.
+// A grupos y canales, nada. Datos simulados y herramientas de solo lectura (decisiones.md, 03/12/2026).
 
 type Fila = Record<string, any>;
 
 const NOMBRE = "App Meta Ads";
 const APP = "https://app-meta-ads-sigma.vercel.app";
 
-const CONTEXTO = "Eres el asistente de App Meta Ads y hablas por Telegram con el gestor de campañas de una " +
+const CONTEXTO = "Eres el asistente de App Meta Ads y hablas por Telegram con quien pregunte por las campañas de una " +
   "inmobiliaria. Los datos son simulados: 4 campañas de Meta Ads, un día por fila, del 28/08/2026 al 25/11/2026. " +
   "CMP_INM_01 = Captación compradores obra nueva, CMP_INM_02 = Captación propietarios (valoración), " +
   "CMP_INM_03 = Remarketing dossier y visitas, CMP_INM_04 = Promoción viviendas de lujo en la costa. " +
@@ -26,7 +27,7 @@ const CONTEXTO = "Eres el asistente de App Meta Ads y hablas por Telegram con el
   "±1,16 € por lead en CPA y ±1,19 en ROAS. Si la pregunta no va de las campañas, dilo en una frase y explica qué " +
   "puedes contestar.";
 
-const BIENVENIDA = "Hola. Pregúntame por tus 4 campañas de Meta Ads, por ejemplo:\n" +
+const BIENVENIDA = "Hola. Pregúntame por las 4 campañas de Meta Ads, por ejemplo:\n" +
   "- ¿Qué días tuvo peor CPA la campaña de lujo?\n" +
   "- ¿Qué tal fue el remarketing en las Jornadas de Puertas Abiertas?\n" +
   "- ¿Cómo irá mañana la campaña de obra nueva si hay fatiga creativa?\n" +
@@ -166,14 +167,14 @@ function paraGemini(esquema: Fila = {}): Fila {
   return s;
 }
 
-async function enviarTelegram(texto: string) {
+async function enviarTelegram(texto: string, chatId: string) {
   let r: Response;
   try {
     r = await fetch(`https://api.telegram.org/bot${env("TELEGRAM_BOT_TOKEN")}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        chat_id: env("TELEGRAM_CHAT_ID"),
+        chat_id: chatId,
         text: texto.slice(0, 4000), // Telegram corta en 4096 caracteres
         link_preview_options: { is_disabled: true },
       }), // texto plano: sin parse_mode, un asterisco no rompe nada
@@ -263,21 +264,21 @@ async function agente(pregunta: string, herramientas: Fila[], usadas: string[], 
 }
 
 // "Escribiendo...": mientras trabaja. Si falla, da igual.
-async function escribiendo() {
+async function escribiendo(chatId: string) {
   await fetch(`https://api.telegram.org/bot${env("TELEGRAM_BOT_TOKEN")}/sendChatAction`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: env("TELEGRAM_CHAT_ID"), action: "typing" }),
+    body: JSON.stringify({ chat_id: chatId, action: "typing" }),
     signal: AbortSignal.timeout(10_000),
   }).then((r) => r.body?.cancel()).catch(() => {});
 }
 
-async function contestar(pregunta: string) {
+async function contestar(pregunta: string, chat: string) {
   const inicio = Date.now();
   const usadas: string[] = [];
   let paso = "despertar tu MCP";
   try {
-    await escribiendo();
+    await escribiendo(chat);
     const despertar_s = await despertarMcp();
     paso = "leer las herramientas de tu MCP (tools/list)";
     const herramientas = await listarHerramientas();
@@ -289,7 +290,7 @@ async function contestar(pregunta: string) {
       ? `\n\n(${a.modelo}: ${usadas.length} llamadas a mi MCP, ${enOrden(usadas).join(", ")}, ${segundos} s. Datos simulados.)`
       : "";
     paso = "enviar";
-    await enviarTelegram((a.texto || "No he sabido contestar. Prueba a preguntarlo de otra forma.") + pie);
+    await enviarTelegram((a.texto || "No he sabido contestar. Prueba a preguntarlo de otra forma.") + pie, chat);
     console.log(JSON.stringify({
       ok: true, modelo: a.modelo, modelo_pedido: env("GEMINI_MODEL") || MODELO_POR_DEFECTO,
       herramientas: enOrden(usadas), llamadas_mcp: usadas.length, vueltas: a.vueltas, termino: a.termino,
@@ -298,7 +299,7 @@ async function contestar(pregunta: string) {
   } catch (e) {
     const error = limpio(e);
     console.error(JSON.stringify({ ok: false, paso, error, herramientas: enOrden(usadas), segundos: Math.round((Date.now() - inicio) / 1000) }));
-    await enviarTelegram(`No he podido contestar: ha fallado "${paso}" (${error}).`).catch(() => {});
+    await enviarTelegram(`No he podido contestar: ha fallado "${paso}" (${error}).`, chat).catch(() => {});
   }
 }
 
@@ -316,21 +317,22 @@ Deno.serve(async (req) => {
   const chat = String(mensaje?.chat?.id ?? "");
   const texto = String(mensaje?.text ?? "").trim();
 
-  // Solo mi chat. A los demás no se les contesta nada (y a Telegram, 200, para que no reintente).
-  if (!chat || chat !== env("TELEGRAM_CHAT_ID")) {
-    console.log(JSON.stringify({ ignorado: true, motivo: chat ? "otro chat" : "sin mensaje" }));
+  // Conversa con cualquier chat privado. A grupos y canales, nada (que nadie meta el bot en un grupo
+  // para gastar Gemini). A Telegram, siempre 200, para que no reintente.
+  if (!chat || mensaje?.chat?.type !== "private") {
+    console.log(JSON.stringify({ ignorado: true, motivo: chat ? "no es un chat privado" : "sin mensaje" }));
     return respuesta({ ok: true });
   }
   if (!texto) {
-    EdgeRuntime.waitUntil(enviarTelegram("De momento solo entiendo mensajes de texto.").catch(() => {}));
+    EdgeRuntime.waitUntil(enviarTelegram("De momento solo entiendo mensajes de texto.", chat).catch(() => {}));
     return respuesta({ ok: true });
   }
   if (texto === "/start" || texto === "/ayuda") {
-    EdgeRuntime.waitUntil(enviarTelegram(`${NOMBRE}\n\n${BIENVENIDA}\n\nMás en ${APP}`).catch(() => {}));
+    EdgeRuntime.waitUntil(enviarTelegram(`${NOMBRE}\n\n${BIENVENIDA}\n\nMás en ${APP}`, chat).catch(() => {}));
     return respuesta({ ok: true });
   }
 
   // Contesta 200 a Telegram al momento y trabaja después.
-  EdgeRuntime.waitUntil(contestar(texto.slice(0, 1000)));
+  EdgeRuntime.waitUntil(contestar(texto.slice(0, 1000), chat));
   return respuesta({ ok: true });
 });

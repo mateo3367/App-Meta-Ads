@@ -119,6 +119,24 @@
       font-size: clamp(1rem, 2vw, 1.12rem);
     }
 
+    .boton-telegram {
+      position: relative;
+      z-index: 1;
+      display: inline-block;
+      margin-top: 24px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      background: var(--lime);
+      color: var(--green-dark);
+      font-weight: 650;
+      text-decoration: none;
+    }
+
+    .boton-telegram:hover,
+    .boton-telegram:focus-visible {
+      background: #fffefa;
+    }
+
     .section-heading {
       display: flex;
       align-items: end;
@@ -597,6 +615,7 @@
       <p class="eyebrow">Dashboard · campañas de una inmobiliaria</p>
       <h1>Con 90 días de datos de 4 campañas quiero predecir el CPA y el ROAS estimado del día siguiente para el gestor de campañas.</h1>
       <p class="hero-note">Datos simulados del 28/08/2026 al 25/11/2026, leídos en directo de la base de datos del proyecto, y predicción del día siguiente con un modelo de machine learning.</p>
+      <a class="boton-telegram" href="https://t.me/inesdibot" target="_blank" rel="noopener">Pregunta al bot en Telegram ↗</a>
     </header>
 
     <section aria-labelledby="dashboard-title">
@@ -1013,12 +1032,12 @@
     function recomendacion(r) {
       const cambio = r.cpa_eur_por_lead - r.cpa_media_7d;
       if (cambio > r.error_medio_cpa) {
-        return `El CPA previsto sube ${eur.format(cambio)}/lead sobre la media de la semana. Revisa la creatividad y la segmentación antes de subir presupuesto.`;
+        return `El CPA previsto sube ${eur.format(cambio)}/lead sobre la media de la semana. Revisa la creatividad y la segmentación, y confirma la tendencia con los resultados observados antes de cambiar el presupuesto.`;
       }
       if (cambio < -r.error_medio_cpa) {
-        return `El CPA previsto baja ${eur.format(-cambio)}/lead sobre la media de la semana. Buen momento para mantener o subir presupuesto.`;
+        return `El CPA previsto baja ${eur.format(-cambio)}/lead sobre la media de la semana. Es una señal favorable de esta previsión; contrástala con el volumen de leads y el ROAS estimado antes de cambiar el presupuesto.`;
       }
-      return "El CPA previsto está dentro del margen de error respecto a la media de la semana: sin cambios claros.";
+      return "El CPA previsto está dentro del error medio del modelo respecto a la media de la semana: la previsión no muestra un cambio claro.";
     }
 
     async function predecir(ev) {
