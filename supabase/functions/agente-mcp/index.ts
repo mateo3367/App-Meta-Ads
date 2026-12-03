@@ -92,22 +92,52 @@ function importancia(fila: Fila, prediccion: number): number {
 // =====================================================================================
 // CAMBIA AQUÍ (5 de 6): el mensaje. Texto plano: un asterisco sale tal cual.
 // =====================================================================================
-const NOMBRE = "Alerta de CPA con MCP"; // la cabecera: "Alerta de CPA con MCP, martes, 1/12"
+const NOMBRE = "Alerta de CPA con MCP"; // la cabecera: "Alerta de CPA con MCP, jueves, 3/12"
 const QUE_SE_LEE = "campañas"; // cómo llamas a tus filas: "4 campañas"
 const APP = "https://app-meta-ads-sigma.vercel.app"; // tu web, para el pie
-const PIE = "Datos simulados de 4 campañas de Meta Ads de una inmobiliaria. CPA en euros por lead.";
+const PIE = "Aviso si el CPA sube más de 1,16 € por lead sobre su media de 7 días. Datos simulados.";
 const MAX_EN_LISTA = 5;
 
-const eurosLead = (n: number) =>
-  new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + " € por lead";
-const diaMes = (fecha: string) => `${fecha.slice(8, 10)}/${fecha.slice(5, 7)}`;
+// Nombre corto de cada campaña, para que se lea de un vistazo.
+const NOMBRE_CORTO: Record<string, string> = {
+  CMP_INM_01: "Obra nueva",
+  CMP_INM_02: "Propietarios",
+  CMP_INM_03: "Remarketing",
+  CMP_INM_04: "Lujo en la costa",
+};
 
-// Una línea por caso, con las cifras que calcula el código.
+// Qué hacer, según el evento previsto para mañana.
+const ACCION: Record<string, string> = {
+  "Fatiga creativa": "Cambia la creatividad",
+  "Fin de semana": "Vigila el gasto del fin de semana",
+  "Jornada Puertas Abiertas": "Revisa la segmentación de la jornada",
+  "Ninguno": "Revisa segmentación y puja antes de subir presupuesto",
+};
+
+const num = (n: number) =>
+  new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+
+// Una ficha por caso, con las cifras que calcula el código:
+//   Lujo en la costa (CMP_INM_04)
+//      Mañana 23,21 € por lead · media 21,39 €
+//      ▲ +1,82 € (+9 %) · Fatiga creativa
+//      → Cambia la creatividad
+function ficha(fila: Fila, prediccion: number, media: number, evento: string): string {
+  const nombre = NOMBRE_CORTO[fila.campana_id] ?? fila.campana_nombre;
+  const cambio = prediccion - media;
+  const flecha = cambio >= 0 ? "▲ +" : "▼ -";
+  const porcentaje = media ? ` (${cambio >= 0 ? "+" : "-"}${Math.abs(Math.round((cambio / media) * 100))} %)` : "";
+  const lineas = [
+    `${nombre} (${fila.campana_id})`,
+    `   Mañana ${num(prediccion)} € por lead · media ${num(media)} €`,
+    `   ${flecha}${num(Math.abs(cambio))} €${porcentaje} · ${evento}`,
+  ];
+  if (cambio > 0 && ACCION[evento]) lineas.push(`   → ${ACCION[evento]}`);
+  return lineas.join("\n") + "\n";
+}
+
 function lineaDe(fila: Fila, prediccion: number): string {
-  const media = MEDIA_7D[fila.campana_id];
-  return `${fila.campana_nombre} (${fila.campana_id}), datos hasta el ${diaMes(String(fila.fecha))}: ` +
-    `CPA previsto para mañana ${eurosLead(prediccion)}, frente a ${eurosLead(media)} de media en 7 días ` +
-    `(+${eurosLead(prediccion - media)}). Evento previsto: ${fila.evento_externo}.`;
+  return ficha(fila, prediccion, MEDIA_7D[fila.campana_id], String(fila.evento_externo));
 }
 
 // =====================================================================================
@@ -117,15 +147,16 @@ function lineaDe(fila: Fila, prediccion: number): string {
 // =====================================================================================
 const CONTEXTO = "Eres el agente de avisos de App Meta Ads y escribes al gestor de campañas de una inmobiliaria. " +
   "Los datos son simulados: 4 campañas de Meta Ads, un día por fila, del 28/08/2026 al 25/11/2026. " +
-  "El CPA va en euros por lead y el ROAS es estimado.";
+  "El CPA va en euros por lead y el ROAS es estimado. Escribes corto, claro y sin saludo.";
 
 const TAREA = "Mira el último día de datos (25/11/2026) de las 4 campañas con buscar_kpis_campanas " +
   "(desde 2026-11-25, ordenado por fecha). Después pide las predicciones de las 4 a la vez, de cinco en cinco " +
   "como mucho (una llamada a predecir_cpa_roas por campaña, con su campana_id y su evento_externo como " +
   "evento_manana). Avisa de las campañas cuyo CPA previsto (prediccion.cpa_eur_por_lead) supere su media de " +
-  "7 días (prediccion.cpa_media_7d) en más de 1,16 € por lead. Escribe el aviso de hoy: una frase de entrada, " +
-  "cuántas campañas has mirado y, de las que cumplen, nombre, código, CPA previsto, media de 7 días y la " +
-  "diferencia, en € por lead. Si ninguna cumple, dilo.";
+  "7 días (prediccion.cpa_media_7d) en más de 1,16 € por lead. Escribe el aviso de hoy, corto y sin saludo: " +
+  "una frase con cuántas de las campañas miradas pueden encarecer sus leads mañana y, por cada una que cumple, " +
+  "una ficha de tres líneas: nombre y código; \"Mañana X € por lead · media Y €\"; y la subida en € y en %, con el " +
+  "evento previsto. Cifras con dos decimales y coma. Si ninguna cumple, dilo en una frase.";
 
 const MAX_VUELTAS = 4; // cuántas veces, como mucho, se le pregunta a Gemini
 const MAX_LLAMADAS = 6; // cuántas herramientas, como mucho, puede pedir en total

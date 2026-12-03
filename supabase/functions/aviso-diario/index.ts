@@ -89,8 +89,8 @@ function leerPrediccion(respuesta: any): number {
 // =====================================================================================
 // CAMBIA AQUÍ (5 de 7): la regla. Decide el código, nunca el LLM.
 // =====================================================================================
-const UMBRAL = 1.16; // €/lead: el error medio del modelo de CPA (metricas.json)
-const UMBRAL_SIN_MODELO = 20; // €/lead
+const UMBRAL = 1.16; // € por lead: el error medio del modelo de CPA (metricas.json)
+const UMBRAL_SIN_MODELO = 20; // € por lead
 const REGLA = "el CPA previsto para mañana supera su media de 7 días en más de 1,16 € por lead"; // la regla en palabras
 const REGLA_SIN_MODELO = "su CPA medio de 7 días pasa de 20 € por lead"; // la que se usa si no hay API_MODELO
 
@@ -113,28 +113,59 @@ function importancia(fila: Fila, prediccion?: number): number {
 // =====================================================================================
 // CAMBIA AQUÍ (6 de 7): el mensaje. Texto plano: un asterisco sale tal cual.
 // =====================================================================================
-const NOMBRE = "Alerta de CPA"; // la cabecera: "Alerta de CPA, martes, 1/12"
+const NOMBRE = "Alerta de CPA"; // la cabecera: "Alerta de CPA, jueves, 3/12"
 const QUE_SE_LEE = "campañas"; // cómo llamas a tus filas
 const APP = "https://app-meta-ads-sigma.vercel.app"; // mi web, para el pie
-const PIE = "Datos simulados de 4 campañas de Meta Ads de una inmobiliaria. CPA en euros por lead.";
+const PIE = "Aviso si el CPA sube más de 1,16 € por lead sobre su media de 7 días. Datos simulados.";
 const MAX_EN_LISTA = 5;
 
 const euros = (n: number) => new Intl.NumberFormat("es-ES").format(Math.round(n)) + " €";
 const pct = (x: number) => `${Math.abs(Math.round(x * 100))} %`;
 
-const eurosLead = (n: number) =>
-  new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + " € por lead";
-const diaMes = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`; // "2026-11-08" -> "08/11"
+// Nombre corto de cada campaña, para que se lea de un vistazo.
+const NOMBRE_CORTO: Record<string, string> = {
+  CMP_INM_01: "Obra nueva",
+  CMP_INM_02: "Propietarios",
+  CMP_INM_03: "Remarketing",
+  CMP_INM_04: "Lujo en la costa",
+};
 
-// Una línea por caso, con las cifras que calcula el código.
+// Qué hacer, según el evento previsto para mañana.
+const ACCION: Record<string, string> = {
+  "Fatiga creativa": "Cambia la creatividad",
+  "Fin de semana": "Vigila el gasto del fin de semana",
+  "Jornada Puertas Abiertas": "Revisa la segmentación de la jornada",
+  "Ninguno": "Revisa segmentación y puja antes de subir presupuesto",
+};
+
+const num = (n: number) =>
+  new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+
+// Una ficha por caso, con las cifras que calcula el código:
+//   Lujo en la costa (CMP_INM_04)
+//      Mañana 23,21 € por lead · media 21,39 €
+//      ▲ +1,82 € (+9 %) · Fatiga creativa
+//      → Cambia la creatividad
+function ficha(fila: Fila, prediccion: number, media: number, evento: string): string {
+  const nombre = NOMBRE_CORTO[fila.campana_id] ?? fila.campana_nombre;
+  const cambio = prediccion - media;
+  const flecha = cambio >= 0 ? "▲ +" : "▼ -";
+  const porcentaje = media ? ` (${cambio >= 0 ? "+" : "-"}${Math.abs(Math.round((cambio / media) * 100))} %)` : "";
+  const lineas = [
+    `${nombre} (${fila.campana_id})`,
+    `   Mañana ${num(prediccion)} € por lead · media ${num(media)} €`,
+    `   ${flecha}${num(Math.abs(cambio))} €${porcentaje} · ${evento}`,
+  ];
+  if (cambio > 0 && ACCION[evento]) lineas.push(`   → ${ACCION[evento]}`);
+  return lineas.join("\n") + "\n";
+}
+
 function lineaDe(fila: Fila, prediccion?: number, _fuera?: Fuera): string {
   const media = Number(fila.cpa_media_7d);
-  const campana = `${fila.campana_nombre} (${fila.campana_id}), datos hasta el ${diaMes(fila.fecha)}:`;
-  if (prediccion === undefined) return `${campana} CPA medio de 7 días ${eurosLead(media)}.`;
-  const cambio = prediccion - media;
-  return `${campana} CPA previsto para mañana ${eurosLead(prediccion)}, frente a ${eurosLead(media)} ` +
-    `de media en 7 días (${cambio >= 0 ? "+" : "-"}${eurosLead(Math.abs(cambio))}). ` +
-    `Evento previsto: ${fila.evento_manana}.`;
+  if (prediccion === undefined) {
+    return `${NOMBRE_CORTO[fila.campana_id] ?? fila.campana_nombre} (${fila.campana_id})\n   Media 7 días ${num(media)} € por lead\n`;
+  }
+  return ficha(fila, prediccion, media, String(fila.evento_manana));
 }
 
 // =====================================================================================
@@ -142,7 +173,8 @@ function lineaDe(fila: Fila, prediccion?: number, _fuera?: Fuera): string {
 // frases de entrada con los datos que le pasa el código. Las cifras de la lista no las toca.
 // =====================================================================================
 const CONTEXTO = "Eres el agente de avisos de App Meta Ads y escribes al gestor de las campañas de Meta Ads " +
-  "de una inmobiliaria, para que sepa qué campañas pueden encarecer sus leads mañana.";
+  "de una inmobiliaria, para que sepa qué campañas pueden encarecer sus leads mañana. Escribe UNA sola frase " +
+  "de menos de 15 palabras: cuántas campañas de las miradas pueden encarecer sus leads mañana. Sin saludo.";
 
 // =====================================================================================
 // NO HACE FALTA TOCAR NADA DE AQUÍ PARA ABAJO
